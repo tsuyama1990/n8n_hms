@@ -1,0 +1,6 @@
+.env
+n8n_data/
+local_files/
+*.db
+*.sqlite
+*.sqlite3
