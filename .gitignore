@@ -5,3 +5,4 @@ local_files/
 *.sqlite
 *.sqlite3
 .claude/settings.local.json
+inbox/

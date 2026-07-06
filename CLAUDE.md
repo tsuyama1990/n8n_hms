@@ -46,6 +46,12 @@
 「今回、明確に『やらない』と決めたことの一覧」を先に確認すること
 (一度検証して不要と判断した経緯があるため)。
 
+**注意**: 「Google Driveをポーリング式の踏み台にする案」を却下したのと、下記の
+「ドキュメント受け渡し」節で使っているGoogle Drive経由のhandoffは別物。
+却下したのはn8n等が自動でDriveを監視して能動的に取り込む方式。採用したのは、
+人間(またはチャット側のClaude)が「置いたよ」と伝えてから`rclone copy`を
+明示的に叩く、能動的・都度実行型のやり取り。自動ポーリングは今後も導入しない。
+
 ## 運用形態
 
 サーバー機(このマシン)のtmuxセッション`idea-system`(作業ディレクトリ`~/n8n_hms`)で
@@ -75,11 +81,31 @@ tmux capture-pane -t idea-system -p   # 現在の画面を覗く(アタッチせ
 tmux attach -t idea-system     # 実際にアタッチ(抜けるときはCtrl+B → D)
 ```
 
+## ドキュメント受け渡し(Google Drive経由、Phase 6で導入)
+
+**背景**: claude.ai(チャット側)が生成するダウンロードリンクは認証前提の一時URLで、
+このサーバーの`curl`/`wget`から安定して取得できる保証がない。検証済みの経路として
+Google Driveを踏み台にする(自動ポーリングではなく、都度・能動的な取り込み)。
+
+- Google Drive側: `handoff/inbox/`(チャット側のClaudeがファイルを置く場所)と
+  `handoff/processed/`(取り込み後、必要なら手動で移動する置き場)を用意済み。
+- サーバー側: `~/n8n_hms/inbox/`が受け皿(gitignore対象、常に空が正常)。
+- rcloneのリモート名は`gdrive`(`rclone config`で人間が対話的にOAuth認可、初回のみ。
+  サーバーにブラウザが無いため、コンソールに出るURLをスマホ等他端末で開いて認可する
+  ヘッドレスフローを使う)。
+- 取り込み手順: 「`handoff/inbox`にファイルを置いたので取り込んで」と言われたら
+  `rclone copy gdrive:handoff/inbox/ /home/tsuyama/n8n_hms/inbox/`を実行→内容を確認→
+  取り込み終わったファイルは`rm /home/tsuyama/n8n_hms/inbox/<file>`で削除してよい
+  (このパスに限り確認不要で自動承認、下記「権限設定」参照)。
+  Drive側の`handoff/inbox/`の元ファイルは`rclone copy`では消えない(移動ではなくコピー)。
+
 ## 権限設定(`.claude/settings.local.json`、gitignore対象)
 
 スマホ/Remote Control経由の無人操作でも実用になるよう、以下は確認プロンプト無しで
 自動許可している: `python3`, `sqlite3`, `git status/log/diff`(読み取り専用),
 `docker compose ps/logs/restart/up`(このディレクトリのcompose対象=`n8n`と`idea-api`のみ),
-`curl`。`sudo`と`rm -rf`は明示的にdenyで完全ブロック。これ以外の破壊的操作
-(`rm`, `mv`など)は許可リストに入れていないため、その都度確認が入る
+`curl`、`rclone copy gdrive:handoff/inbox/ → ~/n8n_hms/inbox/`とその`lsf`(一覧確認)、
+`rm ~/n8n_hms/inbox/*`(このinbox配下限定、ユーザー了承済み)。
+`sudo`と`rm -rf`は明示的にdenyで完全ブロック。これ以外の破壊的操作
+(inbox以外への`rm`, `mv`など)は許可リストに入れていないため、その都度確認が入る
 (意図的。上の「厳守事項」参照)。
