@@ -9,6 +9,25 @@ services:
       - N8N_SECURE_COOKIE=false
       - GENERIC_TIMEZONE=Asia/Tokyo
       - TZ=Asia/Tokyo
+      - N8N_WEBHOOK_TOKEN=${N8N_WEBHOOK_TOKEN}
+      # IFノードの式(={{ $env.N8N_WEBHOOK_TOKEN }})でトークン検証するために必要。
+      # このインスタンスは所有者本人しかワークフローを編集できない前提のため許容している
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
     volumes:
       - ./n8n_data:/home/node/.n8n
       - ./local_files:/files
+
+  idea-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.idea-api
+    container_name: idea-api
+    restart: unless-stopped
+    volumes:
+      # idea_management.dbの実体(NocoDBが接続しているのと同じファイル)を直接マウント。
+      # コピーは作らない(データ層は1つだけ、という09ドキュメントの原則に合わせる)
+      - /home/tsuyama/Documents:/data
+    environment:
+      - IDEA_DB_PATH=/data/idea_management.db
+    # ports: は設定しない(n8nコンテナからdocker composeのデフォルトネットワーク経由で
+    # サービス名 idea-api で到達できれば十分。外部にもTailscale Funnelにも公開しない)
