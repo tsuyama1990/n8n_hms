@@ -1,24 +1,6 @@
 #!/usr/bin/env python3
 """
 idea_api_server.py — idea_api.py のロジックをHTTPサービス化したもの。
-n8nコンテナにPythonを入れずに済むよう、サイドカーコンテナとしてこれを立てる。
-
-起動:
-  pip install flask
-  python3 idea_api_server.py
-
-環境変数:
-  IDEA_DB_PATH: SQLiteファイルのパス(デフォルトはこのファイルと同じ階層のidea_management.db)
-  PORT: 待ち受けポート(デフォルト5001)
-
-エンドポイント(すべてPOST、JSONボディ):
-  /add_idea /query_ideas /update_idea /query_relations
-  /save_reference /query_references
-  /add_primitive /add_use_case /query_primitives /query_use_cases
-  /match_use_case_to_primitives /link_primitive_use_case
-  /add_task /query_actionable_ideas
-
-idea_api.py と同じディレクトリに置くこと(そこから関数を import する)。
 """
 
 import os
@@ -29,9 +11,21 @@ import idea_api  # 同ディレクトリの idea_api.py から全コマンド関
 
 app = Flask(__name__)
 
-# idea_api.COMMANDS は {command_name: function} の辞書。
-# 各関数は payload(dict)を受け取り、resultのdictを返す。
-# ここではHTTPのJSONボディをそのままpayloadとして渡すだけ。
+# 軽量なAPIキー認証(Tailnet内部通信とはいえ、複数端末からアクセス可能に
+# なったため導入。IDEA_API_KEYが未設定の場合は認証をスキップする)
+API_KEY = os.environ.get("IDEA_API_KEY", "")
+
+
+@app.before_request
+def check_api_key():
+    if not API_KEY:
+        return  # キー未設定なら認証スキップ(開発時・単一マシン利用向け)
+    if request.path == "/health":
+        return  # ヘルスチェックは認証不要
+    provided = request.headers.get("X-API-Key", "")
+    if provided != API_KEY:
+        return jsonify({"ok": False, "error": "unauthorized"}), 401
+
 
 def make_handler(command_name):
     func = idea_api.COMMANDS[command_name]

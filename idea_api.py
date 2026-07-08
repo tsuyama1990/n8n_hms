@@ -486,6 +486,56 @@ def cmd_query_actionable_ideas(payload):
     return {"ok": True, "count": len(rows), "ideas": rows}
 
 
+def cmd_query_pending_embeddings(payload):
+    """
+    payload: {}(引数なし)
+    embeddingが未設定のprimitives/use_casesを返す。
+    """
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute("SELECT id, name AS text, category FROM primitives WHERE embedding IS NULL")
+    pending_primitives = [dict(r) for r in cur.fetchall()]
+    cur.execute("SELECT id, title AS text, pain_point FROM use_cases WHERE embedding IS NULL")
+    pending_use_cases = [dict(r) for r in cur.fetchall()]
+    conn.close()
+    return {
+        "ok": True,
+        "pending_primitives": pending_primitives,
+        "pending_use_cases": pending_use_cases,
+        "count": len(pending_primitives) + len(pending_use_cases),
+    }
+
+
+def cmd_update_embedding(payload):
+    """
+    payload例: {"table": "primitives", "id": 1, "embedding": [0.1, -0.2, ...]}
+    """
+    table = payload.get("table")
+    if table not in {"primitives", "use_cases"}:
+        return {"ok": False, "error": f"invalid table: {table}"}
+
+    row_id = payload.get("id")
+    embedding = payload.get("embedding")
+    if not row_id or embedding is None:
+        return {"ok": False, "error": "id and embedding are required"}
+
+    embedding_json = json.dumps(embedding)
+
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(
+        f"UPDATE {table} SET embedding = ?, updated_at = datetime('now','localtime') WHERE id = ?",
+        (embedding_json, row_id),
+    )
+    conn.commit()
+    updated = cur.rowcount
+    conn.close()
+
+    if updated == 0:
+        return {"ok": False, "error": f"not found: {table} id={row_id}"}
+    return {"ok": True, "table": table, "id": row_id}
+
+
 COMMANDS = {
     "add_idea": cmd_add_idea,
     "query_ideas": cmd_query_ideas,
@@ -501,6 +551,8 @@ COMMANDS = {
     "link_primitive_use_case": cmd_link_primitive_use_case,
     "add_task": cmd_add_task,
     "query_actionable_ideas": cmd_query_actionable_ideas,
+    "query_pending_embeddings": cmd_query_pending_embeddings,
+    "update_embedding": cmd_update_embedding,
 }
 
 

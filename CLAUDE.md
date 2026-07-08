@@ -28,11 +28,17 @@
 - `idea_api.py` / `idea_api_server.py` からこのDBに直接アクセスできる。
   n8n経由(`idea-api`コンテナ、ポート非公開)でも同じデータに触れる。
 
-## MVP対象外
+## primitives / use_cases / embeddingマッチング(2026-07-07更新)
 
-- primitives / use_cases / embeddingによるマッチング機能はMVPスコープ外。
-  テーブル自体は削除せず保持し、将来再開できる状態にしてある
-  (GPUなし環境での負荷懸念と、埋め込みモデル選定の手間が理由)。
+- 当初GPUなしサーバーでの負荷懸念によりMVP対象外としていたが、GPUデスクトップを
+  pull型キューで連携する設計(`embed_worker.py`、Qwen/Qwen3-Embedding-0.6B)により復活。
+  書き込み担当は`embed_worker.py`経由のみ(`primitives.embedding` / `use_cases.embedding`
+  を他から直接更新しない)。
+- `idea-api`側に`query_pending_embeddings` / `update_embedding`実装済み・動作確認済み。
+  `embed_worker.py`自体は未実装(GPUデスクトップ側でこれから)。
+- 現状`primitives`24件・`use_cases`3件が存在し、全件embedding入り(作成日2026-07-05)だが、
+  `embed_worker.py`実装前のデータのため出所・計算モデルが不明。本番データか検証用ダミーか
+  含めて要棚卸し(`idea_management.db`の`tasks`テーブル、IDEA-0002配下に追跡タスクあり)。
 
 ## 使わないもの(2026-07-05のPhase 0で後片付け済み)
 
@@ -64,8 +70,24 @@ Claude Codeを常駐させ、`/remote-control`でclaude.ai(ブラウザ)・Claud
 ```bash
 tmux new -d -s idea-system -c /home/tsuyama/n8n_hms
 tmux send-keys -t idea-system \
-  "while true; do claude; echo '--- claude exited, restarting in 10s ---'; sleep 10; done" Enter
+  "while true; do claude --remote-control; echo '--- claude exited, restarting in 10s ---'; sleep 10; done" Enter
 ```
+
+`claude --remote-control`(素の`claude`ではない)を使うことで、起動直後から手動で
+`/remote-control`を打たなくてもRemote Controlが有効な状態で立ち上がる
+(2026-07-08確認、CLIヘルプに`--remote-control [name]`オプションあり)。
+
+**OSリブート対応(2026-07-08追加)**: 上記のループはClaude Codeプロセスのクラッシュには
+対応するが、マシン自体の再起動には対応しない(tmuxサーバーごと消える)。これに対応する
+ため、`~/.config/systemd/user/idea-system.service`(user unit、`default.target`に
+`enable`済み)が上と同じ`tmux new -d`コマンド(`claude --remote-control`版)を起動時に
+実行する。あわせて`loginctl enable-linger tsuyama`を実行済みのため、ユーザーが
+未ログインの状態でも起動時にuser serviceが立ち上がる。
+
+**注意**: `--remote-control`を使ってもセッションURL自体は起動のたびに変わる
+(セッションが毎回新規のため)。自動化できるのは「URLが表示された状態まで持っていく」
+ところまでで、リブートやクラッシュ再起動のたびに`tmux capture-pane -t idea-system -p`
+または`tmux attach`で新しいURLを確認し、スマホ側で開き直す作業自体は引き続き必要。
 
 **運用上の注意**: `claude`プロセスが終了・クラッシュするたびに、ループが10秒後に新しい
 `claude`を起動する。新しいプロセスは`/remote-control`のセッションURLが毎回変わるため、

@@ -6,3 +6,4 @@ local_files/
 *.sqlite3
 .claude/settings.local.json
 inbox/
+backups/
