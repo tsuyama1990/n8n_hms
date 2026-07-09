@@ -477,6 +477,37 @@ def cmd_add_task(payload):
     return {"ok": True, "task_id": task_id}
 
 
+def cmd_query_idea_tasks(payload):
+    """
+    payload例: {"idea_id": "IDEA-0002", "status": "todo"}  # どちらも任意、省略で全件
+    idea_idはdisplay_id形式("IDEA-0002")。タスクの中身(タイトル・ステータス等)を返す、
+    query_actionable_ideas(件数のみ)を補うための読み取り専用エンドポイント。
+    """
+    conditions = []
+    params = []
+    if payload.get("idea_id"):
+        conditions.append("i.display_id = ?")
+        params.append(payload["idea_id"])
+    if payload.get("status"):
+        conditions.append("t.status = ?")
+        params.append(payload["status"])
+    where_clause = ("WHERE " + " AND ".join(conditions)) if conditions else ""
+
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(f"""
+        SELECT t.id, i.display_id AS idea_id, t.title, t.status, t.due_date,
+               t.hypothesis_id, t.result_summary, t.created_at, t.completed_at
+        FROM tasks t
+        JOIN ideas i ON i.id = t.idea_id
+        {where_clause}
+        ORDER BY t.id
+    """, params)
+    rows = [dict(r) for r in cur.fetchall()]
+    conn.close()
+    return {"ok": True, "count": len(rows), "tasks": rows}
+
+
 def cmd_query_actionable_ideas(payload):
     conn = get_conn()
     cur = conn.cursor()
@@ -550,6 +581,7 @@ COMMANDS = {
     "match_use_case_to_primitives": cmd_match_use_case_to_primitives,
     "link_primitive_use_case": cmd_link_primitive_use_case,
     "add_task": cmd_add_task,
+    "query_idea_tasks": cmd_query_idea_tasks,
     "query_actionable_ideas": cmd_query_actionable_ideas,
     "query_pending_embeddings": cmd_query_pending_embeddings,
     "update_embedding": cmd_update_embedding,
