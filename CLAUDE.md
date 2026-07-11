@@ -47,6 +47,32 @@
   `embed_worker.py`実装前のデータのため出所・計算モデルが不明。本番データか検証用ダミーか
   含めて要棚卸し(`idea_management.db`の`tasks`テーブル、IDEA-0002配下に追跡タスクあり)。
 
+## 仮説駆動PDCA管理(別ワークフロー、2026-07-11に文書化)
+
+`idea_management.db`には、本ファイルが元々想定していたテーブル群
+(`ideas`/`idea_relations`/`research_references`/`checklist_scores`/`gtm_channels`/
+`gtm_log`/`tasks`/`reviews`/`primitives`/`use_cases`/`primitive_use_case_links`)に加えて、
+**別ワークフロー(仮説駆動PDCA管理)がSSOTとして同じDBファイルを共有**している。
+
+- 対象テーブル: `projects` / `questions` / `hypotheses` / `evidence` / `insights` /
+  `synthesis_sessions`(+ ビュー`hypothesis_surprise_summary`)。`tasks`にも
+  `hypothesis_id` / `result_summary` / `result_data`列が追加済み(タスクが仮説検証の
+  一環である場合に紐付ける用途、通常のTODOとしての利用と併存)。
+- スキーマの出典: `handoff/inbox`経由で届いた`idea_db_schema_extension_hypothesis_pdca.md`
+  (設計)・`schema_migration_report_hypothesis_pdca.md`(実行報告、2026-07-07 21:17実行)。
+  実データ(`projects`3件・`hypotheses`8件・`insights`1件・`synthesis_sessions`1件、
+  2026-07-11時点)はClaude Codeセッションからの直接SQLで投入されており、`idea_api.py`の
+  COMMANDSには対応するエンドポイントが存在しない。
+- `checklist_scores`との役割分担: `checklist_scores`は人間がNocoDB UIで直接入力する窓口
+  としてのみ存在する設計であり(下記「データ層」節および`docs/09_最終アーキテクチャ確定版.md`
+  参照)、`idea_api.py`側にCOMMANDSは実装されていない(意図的)。0件なのは「使われなくなった」
+  のではなく、NocoDB側での手入力がまだ行われていないため。
+- embedding形式: `hypotheses.embedding` / `insights.embedding`は元々BLOBで作成されたが、
+  2026-07-11のテーブル再作成でTEXT(JSON文字列)に統一した(`primitives.embedding` /
+  `use_cases.embedding`と同じ形式)。統一時点で両カラムとも全行NULL(未投入)だったため、
+  データ変換は発生していない。将来`embed_worker.py`の対象をhypotheses/insightsにも
+  拡張する可能性があり、その際に形式差異で困らないようにする狙い。
+
 ## 使わないもの(2026-07-05のPhase 0で後片付け済み)
 
 - n8n WebhookのTailscale Funnel経由の外部公開 → 停止済み

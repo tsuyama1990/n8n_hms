@@ -2,6 +2,7 @@
 n8n_data/
 local_files/
 *.db
+*.db.bak*
 *.sqlite
 *.sqlite3
 .claude/settings.local.json
