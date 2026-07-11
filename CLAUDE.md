@@ -72,6 +72,14 @@
   `use_cases.embedding`と同じ形式)。統一時点で両カラムとも全行NULL(未投入)だったため、
   データ変換は発生していない。将来`embed_worker.py`の対象をhypotheses/insightsにも
   拡張する可能性があり、その際に形式差異で困らないようにする狙い。
+- コンテンツ化優先度スコアリング(2026-07-12追加): `hypotheses`に`impact`/`effort`/
+  `confidence`(いずれもINTEGER、1-5)・`tags`(JSON)・`priority_score`
+  (`ideas.priority_score`と同じ生成列、`impact*confidence/effort`)を追加。
+  **既存の`prior_confidence`(0-1、検証前の主観確信度)とは別軸**であることに注意
+  (`confidence`は「note記事等コンテンツ化する優先度」の1-5評価で、`prior_confidence`は
+  「仮説が真である確信度」)。名前が紛らわしいが意図的に別カラム。Paper-to-Codeシリーズ
+  (`paper_to_code_2026`)の①〜⑪全件に投入済み。`tags`には`{"integration_candidate": true}`
+  のようなフラグを持たせる想定(insights.tagsの文字列配列とは異なりJSONオブジェクト形式)。
 
 ## 使わないもの(2026-07-05のPhase 0で後片付け済み)
 
