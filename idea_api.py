@@ -137,12 +137,16 @@ def cmd_update_idea(payload):
       "display_id": "IDEA-0003",
       "status": "実行中",       # 任意
       "impact": 4, "effort": 2, "confidence": 3,  # 任意
-      "notes_append": "追記したい内容"  # 任意、既存メモに追記
+      "notes": "本文を丸ごと置き換え",       # 任意、既存メモを上書き(notes_appendと同時指定不可)
+      "notes_append": "追記したい内容"       # 任意、既存メモに追記(notesと同時指定不可)
     }
     """
     display_id = payload.get("display_id")
     if not display_id:
         return {"ok": False, "error": "display_id is required"}
+
+    if "notes" in payload and "notes_append" in payload:
+        return {"ok": False, "error": "notes and notes_append cannot be specified together"}
 
     conn = get_conn()
     cur = conn.cursor()
@@ -155,6 +159,7 @@ def cmd_update_idea(payload):
 
     updates = []
     params = []
+    applied_fields = []
 
     if "status" in payload:
         if payload["status"] not in VALID_STATUSES:
@@ -162,15 +167,23 @@ def cmd_update_idea(payload):
             return {"ok": False, "error": f"invalid status: {payload['status']}"}
         updates.append("status = ?")
         params.append(payload["status"])
+        applied_fields.append("status")
 
     for field in ("impact", "effort", "confidence", "category"):
         if field in payload:
             updates.append(f"{field} = ?")
             params.append(payload[field])
+            applied_fields.append(field)
+
+    if "notes" in payload:
+        updates.append("notes = ?")
+        params.append(payload["notes"])
+        applied_fields.append("notes")
 
     if "notes_append" in payload:
         updates.append("notes = notes || ?")
         params.append("\n\n[追記 " + datetime.now().strftime("%Y-%m-%d") + "] " + payload["notes_append"])
+        applied_fields.append("notes_append")
 
     if not updates:
         conn.close()
@@ -180,7 +193,7 @@ def cmd_update_idea(payload):
     cur.execute(f"UPDATE ideas SET {', '.join(updates)} WHERE id = ?", params)
     conn.commit()
     conn.close()
-    return {"ok": True, "display_id": display_id, "updated_fields": list(payload.keys())}
+    return {"ok": True, "display_id": display_id, "updated_fields": applied_fields}
 
 
 def cmd_query_relations(payload):
