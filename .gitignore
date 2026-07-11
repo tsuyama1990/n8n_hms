@@ -7,3 +7,4 @@ local_files/
 .claude/settings.local.json
 inbox/
 backups/
+scripts/*.log
