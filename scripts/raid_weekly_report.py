@@ -2,42 +2,22 @@
 """
 raid_health_check.logの直近7日分を集計し、週次サマリーをGmail経由(SMTP)で送信する。
 cronから毎週日曜9時に実行される想定(sudo不要)。AIエージェントは関与しない、純粋な
-ログ集計+SMTP送信のみのスクリプト。
-
-環境変数(.env):
-  GMAIL_APP_PASSWORD: 送信元(mr.ttomoyuki@gmail.com)のGoogleアプリパスワード
+ログ集計+SMTP送信のみのスクリプト。SMTP送信自体はmail_utils.pyを使う
+(raid_health_check.pyの即時CRITICAL通知と共通)。
 """
 
-import os
 import re
-import smtplib
-import ssl
 from datetime import datetime, timedelta
-from email.mime.text import MIMEText
 from pathlib import Path
 
+from mail_utils import send_email
+
 LOG_PATH = Path(__file__).parent / "raid_health_check.log"
-SENDER = "mr.ttomoyuki@gmail.com"
-RECIPIENT = "mr.ttomoyuki@gmail.com"
-SMTP_HOST = "smtp.gmail.com"
-SMTP_PORT = 465
 LOOKBACK_DAYS = 7
 
 LINE_PATTERN = re.compile(
     r"^\[(?P<ts>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\] (?P<level>OK|WARN|CRITICAL) (?P<detail>.+)$"
 )
-
-
-def load_env():
-    env_path = Path(__file__).parent.parent / ".env"
-    if not env_path.exists():
-        return
-    for line in env_path.read_text().splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, _, value = line.partition("=")
-        os.environ.setdefault(key.strip(), value.strip())
 
 
 def collect_entries():
@@ -91,27 +71,11 @@ def build_summary(entries):
     return "\n".join(lines)
 
 
-def send_email(body):
-    password = os.environ.get("GMAIL_APP_PASSWORD")
-    if not password:
-        raise RuntimeError("GMAIL_APP_PASSWORD is not set in .env")
-
-    msg = MIMEText(body, "plain", "utf-8")
-    msg["Subject"] = f"[idea-system] RAID週次レポート {datetime.now().strftime('%Y-%m-%d')}"
-    msg["From"] = SENDER
-    msg["To"] = RECIPIENT
-
-    context = ssl.create_default_context()
-    with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, context=context) as server:
-        server.login(SENDER, password)
-        server.sendmail(SENDER, [RECIPIENT], msg.as_string())
-
-
 def main():
-    load_env()
     entries = collect_entries()
     summary = build_summary(entries)
-    send_email(summary)
+    subject = f"[idea-system] RAID週次レポート {datetime.now().strftime('%Y-%m-%d')}"
+    send_email(subject, summary)
     print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] weekly report sent ({len(entries)} entries)")
 
 

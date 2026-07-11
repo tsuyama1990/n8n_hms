@@ -11,7 +11,10 @@ raid_health_check.logに記録する。cronから定期実行される想定(sud
 
 import subprocess
 import re
+import sys
 from datetime import datetime
+
+from mail_utils import send_email
 
 POOL_NAME = "tank"
 SMARTD_UNIT = "smartmontools.service"
@@ -74,7 +77,15 @@ def main():
         "WARN" if "WARN" in (zpool_level, smartd_level) else "OK"
     )
 
-    print(f"[{timestamp}] {overall} zpool={zpool_level}({zpool_msg}) smartd={smartd_level}({smartd_msg})")
+    line = f"[{timestamp}] {overall} zpool={zpool_level}({zpool_msg}) smartd={smartd_level}({smartd_msg})"
+    print(line)
+
+    if overall == "CRITICAL":
+        try:
+            send_email(f"[idea-system] RAID CRITICAL {timestamp}", line)
+        except Exception as e:
+            # メール送信の失敗でログ記録自体を失敗させない(週次レポートには載る)
+            print(f"[{timestamp}] WARN 即時メール送信に失敗: {e}", file=sys.stderr)
 
 
 if __name__ == "__main__":
