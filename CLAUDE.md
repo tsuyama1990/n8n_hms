@@ -2,7 +2,7 @@
 
 個人用アイデア管理システム。詳細な経緯は `docs/09_最終アーキテクチャ確定版.md` と
 `docs/11_最終ロードマップ_サーバー機ClaudeCode版.md` を参照。
-本ファイルは2026-07-06のPhase 5で運用実態に合わせて最終更新したもの。
+本ファイルは2026-07-11に厳守事項節を更新(docker操作範囲の緩和)。
 
 ## 厳守事項(スマホ/Remote Control経由の無人操作を前提とした制約)
 
@@ -10,10 +10,17 @@
   `idea_management.db`はシンボリックリンクで実体が`~/Documents`にあるが、
   触れてよいのは通常のSQLite読み書き(INSERT/UPDATE/SELECT)のみ。
   ファイルそのものの移動・rename・削除・上書きコピーは行わない。
-- 他のdocker コンテナ(nextcloud, immich, navidrome等、このプロジェクトと無関係なもの)
-  には触れない。操作してよいのは`docker-compose.yml`に定義された`n8n`と`idea-api`のみ。
-  `docker compose down`のような停止系コマンドも、明確な指示がない限り避ける
-  (`restart`/`up`/`ps`/`logs`は許可済み)。
+  この制約は2026-07-11の見直し後も変更なし(下記docker操作の緩和とは独立)。
+- **docker操作の対象コンテナ制限は2026-07-11に撤廃**(このホスト上の全コンテナに対し、
+  `ps`/`logs`/`inspect`/`restart`/`up`/`exec`/`cp`等での調査・操作を許可)。
+  従来は`n8n`/`idea-api`(このプロジェクトの`docker-compose.yml`定義分)のみに限定し、
+  nextcloud/immich/navidrome等の無関係なコンテナには一切触れない方針だったが、
+  他サービスのトラブル対応(例: Nextcloudの写真が見えない、等)を都度別セッションに
+  切り出すのは非効率と判断し、本プロジェクトのセッションから直接対応してよいことにした。
+  ただし以下は従来通り: `docker compose down`や`docker rm`/`docker volume rm`のような
+  停止・削除系コマンドは、対象が本プロジェクト外のサービスの場合は特に、
+  明確な指示がない限り自己判断で実行せず確認を挟む(他サービス・他ユーザーのデータへの
+  影響が大きいため)。
 - `rm`/`mv`など破壊的操作は、このプロジェクト内の一時ファイルであっても
   自己判断で実行せず、必ず確認を挟む。`sudo`・`rm -rf`は設定上ブロック済み。
 - 何か判断に迷ったら、実行せずに確認を求めること。スマホ経由で人が離席していても、
@@ -138,9 +145,12 @@ Google Driveを踏み台にする(自動ポーリングではなく、都度・�
 
 スマホ/Remote Control経由の無人操作でも実用になるよう、以下は確認プロンプト無しで
 自動許可している: `python3`, `sqlite3`, `git status/log/diff`(読み取り専用),
-`docker compose ps/logs/restart/up`(このディレクトリのcompose対象=`n8n`と`idea-api`のみ),
+`docker compose ps/logs/restart/up`(このディレクトリのcompose対象=`n8n`と`idea-api`のみ)、
+および2026-07-11の緩和後は`docker ps/logs/inspect/restart/exec/cp`等をホスト上の
+全コンテナに対して許可(対象コンテナ制限を撤廃。上の「厳守事項」参照)、
 `curl`、`rclone copy gdrive:handoff/inbox/ → ~/n8n_hms/inbox/`とその`lsf`(一覧確認)、
 `rm ~/n8n_hms/inbox/*`(このinbox配下限定、ユーザー了承済み)。
-`sudo`と`rm -rf`は明示的にdenyで完全ブロック。これ以外の破壊的操作
+`sudo`と`rm -rf`は明示的にdenyで完全ブロック。`docker rm`/`docker volume rm`/
+`docker compose down`等の停止・削除系、および上記以外の破壊的操作
 (inbox以外への`rm`, `mv`など)は許可リストに入れていないため、その都度確認が入る
 (意図的。上の「厳守事項」参照)。
