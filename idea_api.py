@@ -580,6 +580,51 @@ def cmd_update_embedding(payload):
     return {"ok": True, "table": table, "id": row_id}
 
 
+def cmd_query_table(payload):
+    """
+    payload例: {"table": "hypotheses", "where": {"status": "未着手"}, "limit": 50}
+    どのテーブルにも専用query_XXXコマンドが無い場合の汎用フォールバック。
+    where/limitは任意(省略でその他条件なし全件、limitデフォルト200)。
+    table名・where句のカラム名は毎回sqlite_master/PRAGMA table_infoで実在確認して
+    からSQL文字列に組み込む(固定リストではなく実スキーマ照合によるインジェクション対策。
+    将来テーブルが増えても自動的に対応できる)。
+    """
+    table = payload.get("table")
+    if not table:
+        return {"ok": False, "error": "table is required"}
+
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+    )
+    valid_tables = {r["name"] for r in cur.fetchall()}
+    if table not in valid_tables:
+        conn.close()
+        return {"ok": False, "error": f"invalid table: {table}", "valid_tables": sorted(valid_tables)}
+
+    cur.execute(f"PRAGMA table_info({table})")
+    valid_columns = {r["name"] for r in cur.fetchall()}
+
+    where = payload.get("where") or {}
+    conditions = []
+    params = []
+    for col, val in where.items():
+        if col not in valid_columns:
+            conn.close()
+            return {"ok": False, "error": f"invalid column: {col}"}
+        conditions.append(f"{col} = ?")
+        params.append(val)
+
+    limit = payload.get("limit", 200)
+    where_clause = ("WHERE " + " AND ".join(conditions)) if conditions else ""
+    params.append(limit)
+    cur.execute(f"SELECT * FROM {table} {where_clause} LIMIT ?", params)
+    rows = [dict(r) for r in cur.fetchall()]
+    conn.close()
+    return {"ok": True, "table": table, "count": len(rows), "rows": rows}
+
+
 COMMANDS = {
     "add_idea": cmd_add_idea,
     "query_ideas": cmd_query_ideas,
@@ -598,6 +643,7 @@ COMMANDS = {
     "query_actionable_ideas": cmd_query_actionable_ideas,
     "query_pending_embeddings": cmd_query_pending_embeddings,
     "update_embedding": cmd_update_embedding,
+    "query_table": cmd_query_table,
 }
 
 
