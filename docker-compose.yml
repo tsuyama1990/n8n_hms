@@ -38,3 +38,19 @@ services:
     ports:
       - "127.0.0.1:5001:5001"
       - "100.85.170.28:5001:5001"
+
+  datasette:
+    build:
+      context: .
+      dockerfile: Dockerfile.datasette
+    container_name: datasette-idea
+    restart: unless-stopped
+    volumes:
+      # idea_management.dbの実体を直接マウント。読み取り専用(:ro)。
+      # NocoDBと違い独自メタデータを持たないため、Claude Codeが直接SQLで
+      # スキーマ変更してもリロードだけで即座に反映される
+      - /home/tsuyama/Documents:/data:ro
+    # idea-apiと同じ公開範囲(ホスト自身+Tailscale経由のみ、0.0.0.0にはbindしない)
+    ports:
+      - "127.0.0.1:8001:8001"
+      - "100.85.170.28:8001:8001"
