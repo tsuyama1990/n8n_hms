@@ -26,6 +26,33 @@
 - 何か判断に迷ったら、実行せずに確認を求めること。スマホ経由で人が離席していても、
   この制約を優先する(利便性より安全側に倒す)。
 
+## よく使う操作(開発・運用コマンド)
+
+- **idea_api.pyのコード変更を反映**: `docker compose up -d --build idea-api`
+  (`Dockerfile.idea-api`が`COPY`でコードを焼き込む方式のため、`restart`だけでは
+  古いコードのまま動き続ける。必ず`--build`を付ける)
+- **エンドポイントの動作確認**:
+  ```bash
+  IDEA_API_KEY=$(grep '^IDEA_API_KEY=' .env | cut -d= -f2-)
+  curl -s -X POST http://localhost:5001/<command> \
+    -H "X-API-Key: $IDEA_API_KEY" -H "Content-Type: application/json" \
+    -d '{...}'
+  ```
+  (`.env`を`source`する場合、`GMAIL_APP_PASSWORD`にスペースが含まれるためbashの
+  単語分割で壊れる。上記のように`grep`で個別に取り出す方が安全)
+- **DBに直接クエリ**: `sqlite3` CLIは未インストールのため`python3`の`sqlite3`モジュールを使う
+  (`python3 -c "import sqlite3; conn = sqlite3.connect('idea_management.db'); ..."`)
+- **全サービスの状態確認**: `docker compose ps`
+- **ログ確認**: `docker compose logs <n8n|idea-api|datasette>`(このプロジェクトの
+  compose対象)。それ以外のコンテナは`docker logs <container名>`
+- **Datasette(DB閲覧、読み取り専用)**: `http://localhost:8001`
+  (または`http://100.85.170.28:8001`)。独自メタデータを持たずSQLiteファイルを毎回
+  直接スキャンするため、スキーマ変更後はリロードするだけで即反映される
+  (NocoDB運用時代に問題になったスキーマ同期作業は不要)
+- **n8n管理画面**: `http://localhost:5678`
+- **cron管理下のスクリプト**: `scripts/`配下(RAID監視・DBバックアップ等)は
+  Claude Codeセッションと独立してcronで動く。`crontab -l`で一覧確認
+
 ## データ層(唯一の真実)
 
 - `idea_management.db`(このディレクトリではシンボリックリンク)が実データ。
@@ -34,6 +61,21 @@
   human向けのローカルUIを提供している。外部公開はしない。
 - `idea_api.py` / `idea_api_server.py` からこのDBに直接アクセスできる。
   n8n経由(`idea-api`コンテナ、ポート非公開)でも同じデータに触れる。
+
+## idea_api.pyのアーキテクチャ(コマンド追加の仕組み)
+
+- `idea_api.py`が全コマンドのロジック(`cmd_*`関数)を定義し、ファイル末尾の`COMMANDS`辞書
+  (`{コマンド名: 関数}`)に登録する。`idea_api_server.py`はこの`COMMANDS`辞書をループして
+  `/<コマンド名>`にFlaskルートを自動登録するだけで、新規コマンド追加時に
+  `idea_api_server.py`側の変更は不要。
+- 汎用フォールバック`query_table`が存在する(`{"table": ..., "where": {...}, "limit": ...}`)。
+  テーブル名・カラム名は毎回`sqlite_master`/`PRAGMA table_info`で実スキーマと照合してから
+  SQL文字列に組み込むため、専用の`query_XXX`が無いテーブルでも読み取れる
+  (固定リストではないため将来テーブルが増えても自動対応)。
+- n8nのwebhookは`add-idea`/`query-ideas`/`update-idea`/`query-relations`/
+  `save-reference`/`query-references`の6エンドポイントのみ手動でワークフローに登録済み。
+  それ以外の`COMMANDS`(`query_table`含む)はn8n webhook経由では呼べず、`idea-api`への
+  直接HTTPリクエストのみで到達可能。
 
 ## primitives / use_cases / embeddingマッチング(2026-07-07更新)
 
