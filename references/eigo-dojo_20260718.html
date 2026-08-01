@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英語道場 — 苦手ノック</title>
+<style>
+  :root{
+    --ink:#141310;
+    --ink-2:#1d1c18;
+    --paper:#f4efe3;
+    --paper-2:#ece4d0;
+    --seal:#b23a2e;
+    --seal-dark:#8a2c22;
+    --gold:#c9a24b;
+    --text-on-ink:#e9e4d6;
+    --text-dim:#948d78;
+    --ok:#4b7f52;
+    --ng:#b23a2e;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--text-on-ink);
+    font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:640px;margin:0 auto;padding:0 0 40px;}
+  header.hero{
+    padding:28px 20px 18px;
+    border-bottom:1px solid #2c2a24;
+    position:relative;
+    overflow:hidden;
+  }
+  header.hero .seal{
+    position:absolute; right:14px; top:14px;
+    width:52px;height:52px;border-radius:50%;
+    background:var(--seal);
+    display:flex;align-items:center;justify-content:center;
+    font-size:22px; color:#f4efe3; font-weight:bold;
+    box-shadow:0 0 0 2px var(--ink), 0 0 0 3px var(--seal-dark);
+    transform:rotate(-6deg);
+  }
+  header.hero h1{
+    font-size:26px;margin:0 0 4px;letter-spacing:.04em;
+  }
+  header.hero p{
+    margin:0;color:var(--text-dim);font-size:13px;font-family:sans-serif;letter-spacing:.02em;
+  }
+  nav.tabs{
+    display:flex; border-bottom:1px solid #2c2a24;
+    position:sticky; top:0; background:var(--ink); z-index:5;
+    overflow-x:auto;
+  }
+  nav.tabs button{
+    flex:1; padding:13px 4px; background:none; border:none;
+    color:var(--text-dim); font-family:sans-serif; font-size:12.5px; letter-spacing:.02em;
+    cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;
+  }
+  nav.tabs button.active{ color:var(--text-on-ink); border-bottom-color:var(--seal); }
+  main{padding:20px 18px 60px;}
+  .card{
+    background:var(--paper); color:var(--ink);
+    border-radius:2px; padding:18px 18px 16px;
+    margin-bottom:14px;
+    box-shadow:0 8px 20px -10px rgba(0,0,0,.5);
+  }
+  .card h2{margin:0 0 10px;font-size:16px;letter-spacing:.03em;}
+  textarea{
+    width:100%; min-height:120px; resize:vertical;
+    background:var(--paper-2); border:1px solid #d8cfb4; border-radius:2px;
+    padding:12px; font-size:14px; font-family:inherit; color:var(--ink);
+  }
+  button.primary{
+    background:var(--seal); color:#f4efe3; border:none; border-radius:2px;
+    padding:11px 18px; font-family:sans-serif; font-size:14px; font-weight:600;
+    letter-spacing:.03em; cursor:pointer; margin-top:10px;
+  }
+  button.primary:disabled{ background:#6a5148; cursor:default; }
+  button.ghost{
+    background:none; border:1px solid var(--text-dim); color:var(--text-on-ink);
+    border-radius:2px; padding:9px 14px; font-family:sans-serif; font-size:13px; cursor:pointer;
+  }
+  button.small-gen{
+    background:var(--ink-2); color:var(--gold); border:1px solid var(--gold);
+    border-radius:2px; padding:5px 10px; font-family:sans-serif; font-size:11.5px; cursor:pointer;
+  }
+  button.small-gen:disabled{ opacity:.5; cursor:default; }
+  .badge{
+    display:inline-block; font-family:sans-serif; font-size:11px; letter-spacing:.04em;
+    padding:2px 8px; border-radius:20px; margin-right:6px; font-weight:600;
+  }
+  .badge.grammar{ background:#e3d9c2; color:#6b4a22; }
+  .badge.usage{ background:#d7e0d2; color:#3d5a3f; }
+  .badge.vocab{ background:#dcd4e8; color:#4a3d6b; }
+  .badge.synth{ background:#2c2a24; color:var(--gold); }
+  .itemrow{ padding:9px 0; border-bottom:1px solid #ddd3ba; font-size:13.5px; }
+  .itemrow:last-child{border-bottom:none;}
+  .itemrow .meta{ color:#7a715a; font-size:11.5px; font-family:sans-serif; margin-top:3px;}
+  .empty{ color:var(--text-dim); font-family:sans-serif; font-size:13px; padding:20px 0; text-align:center;}
+  .row-between{display:flex; align-items:center; justify-content:space-between; gap:10px;}
+  .pill-select{ display:flex; gap:8px; flex-wrap:wrap; margin:10px 0;}
+  .pill-select label{
+    font-family:sans-serif; font-size:12.5px; background:var(--paper-2);
+    border:1px solid #d8cfb4; padding:7px 11px; border-radius:20px; cursor:pointer;
+  }
+  .pill-select input{ margin-right:5px; }
+
+  .drillhead{ display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-family:sans-serif; font-size:12px; color:var(--text-dim);}
+  .timerbar{ height:4px; background:#2c2a24; border-radius:4px; overflow:hidden; margin-bottom:16px;}
+  .timerbar .fill{ height:100%; background:var(--seal); transition:width .1s linear; }
+  .qcat{ font-family:sans-serif; font-size:11px; letter-spacing:.06em; color:var(--seal); margin-bottom:6px; text-transform:uppercase;}
+  .qtext{ font-size:19px; line-height:1.55; margin:0 0 6px; }
+  .qsub{ font-size:13px; color:#6a614b; font-family:sans-serif; margin-bottom:14px;}
+  .options{ display:flex; flex-direction:column; gap:8px; margin-top:8px;}
+  .opt{
+    text-align:left; padding:12px 14px; border-radius:2px; border:1px solid #d8cfb4;
+    background:var(--paper-2); color:var(--ink); font-size:14.5px; cursor:pointer; font-family:inherit;
+  }
+  .opt.correct{ background:#d5e6d3; border-color:var(--ok); }
+  .opt.wrong{ background:#f0d6d1; border-color:var(--ng); }
+  .opt:disabled{ cursor:default; }
+  .feedback{ font-family:sans-serif; font-size:13px; margin-top:10px; padding:10px 12px; border-radius:2px; }
+  .feedback.ok{ background:#d5e6d3; color:#2e4d30; }
+  .feedback.ng{ background:#f0d6d1; color:#7a2a20; }
+  .dojo-card{ text-align:center; padding:40px 20px;}
+  .dojo-en{ font-size:22px; line-height:1.6; margin-bottom:14px;}
+  .dojo-jp{ font-size:14px; color:#6a614b; font-family:sans-serif;}
+  .dojo-count{ font-family:sans-serif; font-size:12px; color:var(--text-dim); margin-bottom:6px;}
+  .statline{ display:flex; justify-content:space-between; font-family:sans-serif; font-size:13px; padding:7px 0; border-bottom:1px solid #ddd3ba;}
+  .loading{ font-family:sans-serif; font-size:13px; color:var(--text-dim); padding:14px 0; }
+  select{
+    background:var(--paper-2); border:1px solid #d8cfb4; border-radius:2px; padding:8px 10px; font-family:sans-serif; font-size:13px;
+  }
+  .summary-big{ font-size:34px; font-weight:bold; font-family:sans-serif; }
+  .barwrap{ background:#e4dcc7; border-radius:3px; height:8px; overflow:hidden; margin-top:4px;}
+  .barfill{ height:100%; background:var(--seal); }
+  details.topic{ margin-bottom:10px; border:1px solid #ddd3ba; border-radius:2px; }
+  details.topic summary{
+    padding:10px 12px; cursor:pointer; font-family:sans-serif; font-size:13.5px; font-weight:600;
+    display:flex; justify-content:space-between; align-items:center; list-style:none;
+  }
+  details.topic summary::-webkit-details-marker{ display:none; }
+  details.topic .topic-body{ padding:4px 12px 10px; }
+  details.sub{ margin:6px 0 6px 4px; border-left:2px solid #e3d9c2; padding-left:10px;}
+  details.sub summary{ font-family:sans-serif; font-size:12.5px; cursor:pointer; padding:5px 0; display:flex; justify-content:space-between; list-style:none;}
+  details.sub summary::-webkit-details-marker{ display:none; }
+  .ratebadge{ font-family:sans-serif; font-size:11.5px; padding:2px 8px; border-radius:12px; background:#e4dcc7; color:#6b4a22;}
+  .emptynode{ display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid #e3ded0; font-family:sans-serif; font-size:12.5px;}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script>
+const STORAGE_KEY = 'weakpoints-v2';
+const CAT_LABEL = { grammar:'文法', usage:'語法', vocab:'語彙' };
+const TIME_LIMITS = { 'vocab-choice':8, 'vocab-cloze':12, 'grammar-blank':15 };
+
+const TAXONOMY = {
+  grammar: [
+    { topic:'分詞構文', subtopics:['付帯状況のwith','過去分詞の分詞構文','現在分詞の分詞構文','分詞構文の否定形','独立分詞構文'] },
+    { topic:'仮定法', subtopics:['仮定法過去','仮定法過去完了','as if / as though','if only','were to'] },
+    { topic:'関係詞', subtopics:['関係代名詞の非制限用法','関係副詞','複合関係詞','前置詞+関係代名詞'] },
+    { topic:'比較', subtopics:['クジラ構文(no more than)','the 比較級, the 比較級','比較級 + than any other'] },
+    { topic:'倒置', subtopics:['否定語による倒置','so/neither倒置','if省略による倒置'] },
+    { topic:'強調・省略', subtopics:['it is...thatの強調構文','共通構文の省略'] },
+    { topic:'不定詞・動名詞', subtopics:['独立不定詞','完了不定詞','動名詞の意味上の主語'] },
+    { topic:'使役・知覚動詞', subtopics:['have/get/make + O + C','知覚動詞 + O + doing/done'] },
+    { topic:'名詞構文', subtopics:['抽象名詞 + of','同格のthat'] },
+    { topic:'時制・相', subtopics:['完了進行形','未来完了','過去完了(大過去)'] },
+  ],
+  usage: [
+    { topic:'動詞のコロケーション', subtopics:['force/oblige/compel + O + to do','SVOC型(使役・知覚以外)'] },
+    { topic:'前置詞句', subtopics:['in addition to','with regard to','in the wake of'] },
+    { topic:'接続表現', subtopics:['whereas / while の対比','given that'] },
+    { topic:'ニュース英語定型句', subtopics:['地名 + 特有表現','dateline / 報道パターン'] },
+  ],
+};
+function findTaxonomyTopic(category, topicName){
+  const list = TAXONOMY[category] || [];
+  return list.find(t=>t.topic===topicName);
+}
+function allTaxonomyNodes(category){
+  const list = TAXONOMY[category] || [];
+  const nodes = [];
+  list.forEach(t=> t.subtopics.forEach(s=> nodes.push({topic:t.topic, subtopic:s})));
+  return nodes;
+}
+
+let state = {
+  tab: 'input',
+  items: [],
+  loadingAnalyze: false,
+  analyzeError: null,
+  lastAnalyzedCount: null,
+  batchSize: 8,
+  drill: null,
+  drillFilterCategory: 'all',
+  drillFilterTopic: 'all',
+  dojoItemId: null,
+  dojoSentences: null,
+  dojoLoading: false,
+  dojoIndex: 0,
+  synthesizing: null,
+};
+
+function uid(){ return 'id'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function monthKey(d=new Date()){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+function shuffle(arr){ const a=[...arr]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function sample(arr,n){ return shuffle(arr).slice(0,n); }
+function itemTopic(it){ return it.topic || it.pattern || 'その他'; }
+function itemSubtopic(it){ return it.subtopic || '(分類なし)'; }
+
+async function loadItems(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, false);
+    state.items = res ? JSON.parse(res.value) : [];
+  }catch(e){ state.items = []; }
+  render();
+}
+async function saveItems(){
+  try{ await window.storage.set(STORAGE_KEY, JSON.stringify(state.items), false); }
+  catch(e){ console.error('save failed', e); }
+}
+
+async function callClaudeJSON(system, user){
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      model:'claude-sonnet-4-6',
+      max_tokens:2000,
+      system: system,
+      messages:[{role:'user', content:user}]
+    })
+  });
+  const data = await resp.json();
+  const text = (data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+  const clean = text.replace(/```json|```/g,'').trim();
+  return JSON.parse(clean);
+}
+
+function taxonomyPromptBlock(){
+  return JSON.stringify({
+    grammar: TAXONOMY.grammar.map(t=>({topic:t.topic, subtopics:t.subtopics})),
+    usage: TAXONOMY.usage.map(t=>({topic:t.topic, subtopics:t.subtopics})),
+  });
+}
+
+async function analyzeText(rawText){
+  state.loadingAnalyze = true; state.analyzeError=null; render();
+  const system = `あなたは日本人の英語学習者向けに、英文中の「つまずきポイント」を抽出する専門家です。
+以下のルールで、渡された英文(または英文+日本語の解説メモ)から、ドリル化に値する非自明なポイントだけを抽出してください。基本すぎる単語や誰でも知っている構文は無視。1回の抽出につき最大8個まで。
+
+grammar/usageのitemには必ず topic と subtopic を付与すること。以下のタクソノミー一覧から最も近いものを選ぶこと(完全一致でなくても意味的に近ければそれを使う)。どうしても一覧に無いカテゴリの場合のみ、新しい短い topic/subtopic 名を作ってよい。
+タクソノミー一覧: ${taxonomyPromptBlock()}
+
+出力は必ず以下のJSONのみ。前置き、コードフェンス、説明文は一切禁止。
+
+{
+  "items": [
+    {
+      "category": "grammar" または "usage",
+      "topic": "大分類(タクソノミーから選択、または新規)",
+      "subtopic": "小分類(タクソノミーから選択、または新規)",
+      "pattern": "短い表示名(例: 付帯状況のwith)",
+      "explanationJP": "1〜2文の日本語解説",
+      "sourceSentence": "抽出対象を含む元の英文一文",
+      "blankCandidates": [
+        { "phrase": "空所にする箇所の原文そのまま", "distractors": ["誤答1","誤答2","誤答3"] }
+      ]
+    },
+    {
+      "category": "vocab",
+      "word": "見出し語(原形)",
+      "pos": "品詞",
+      "meaningJP": "正しい日本語訳(短く)",
+      "meaningDistractorsJP": ["誤答1","誤答2","誤答3"],
+      "synonyms": ["同義語"],
+      "synonymDistractors": ["誤答1","誤答2","誤答3"],
+      "antonyms": ["反意語"],
+      "antonymDistractors": ["誤答1","誤答2","誤答3"],
+      "exampleSentence": "その単語を含む例文(元の文でよい)"
+    }
+  ]
+}
+blankCandidatesは、文中で空所にできそうな箇所が複数ある場合は2〜3個、なければ1個。distractorsは文法的にもっともらしいが意味的に誤りの選択肢。synonyms/antonymsが存在しない語の場合は空配列でよい。`;
+
+  try{
+    const result = await callClaudeJSON(system, rawText);
+    const newItems = (result.items||[]).map(it=>({
+      id: uid(),
+      category: it.category,
+      createdAt: new Date().toISOString(),
+      monthlyStats: {},
+      totalCorrect:0,
+      totalIncorrect:0,
+      lastResult:null,
+      isSynthetic:false,
+      ...it,
+    }));
+    state.items = [...state.items, ...newItems];
+    state.lastAnalyzedCount = newItems.length;
+    await saveItems();
+  }catch(e){
+    state.analyzeError = '解析に失敗しました。もう一度お試しください。';
+  }
+  state.loadingAnalyze=false; render();
+}
+
+async function synthesizeItem(category, topic, subtopic){
+  const key = category+'|'+topic+'|'+subtopic;
+  state.synthesizing = key; render();
+  const system = `あなたは日本人の英語学習者向けの例文作成者です。指定された文法/語法ポイントを使った、ニュース英語または一般的な硬めの文体の自然な英文を1つ作り、ドリル化してください。
+出力は必ず以下のJSONのみ、前置き禁止。
+{
+  "pattern": "短い表示名",
+  "explanationJP": "1〜2文の日本語解説",
+  "sourceSentence": "そのポイントを含む英文一文",
+  "blankCandidates": [ { "phrase":"空所にする箇所の原文そのまま", "distractors":["誤答1","誤答2","誤答3"] } ]
+}`;
+  const user = `category: ${category}\ntopic: ${topic}\nsubtopic: ${subtopic}`;
+  try{
+    const result = await callClaudeJSON(system, user);
+    const newItem = {
+      id: uid(), category, topic, subtopic,
+      createdAt: new Date().toISOString(),
+      monthlyStats:{}, totalCorrect:0, totalIncorrect:0, lastResult:null,
+      isSynthetic:true,
+      ...result,
+    };
+    state.items = [...state.items, newItem];
+    await saveItems();
+  }catch(e){ }
+  state.synthesizing = null; render();
+}
+
+function itemWeight(it){
+  const total = it.totalCorrect + it.totalIncorrect;
+  const rate = total>0 ? it.totalIncorrect/total : 0;
+  let w = 1;
+  if(total===0) w += 2;
+  w += rate*3;
+  return w;
+}
+function weightedSample(items, n){
+  const pool = [...items];
+  const picked = [];
+  for(let k=0;k<n && pool.length>0;k++){
+    const weights = pool.map(itemWeight);
+    const total = weights.reduce((a,b)=>a+b,0);
+    let r = Math.random()*total;
+    let idx=0;
+    for(;idx<pool.length;idx++){ r -= weights[idx]; if(r<=0) break; }
+    idx = Math.min(idx, pool.length-1);
+    picked.push(pool[idx]);
+    pool.splice(idx,1);
+  }
+  return picked;
+}
+function poolForDrill(){
+  let pool = state.items;
+  if(state.drillFilterCategory!=='all'){
+    pool = pool.filter(i=>i.category===state.drillFilterCategory);
+  }
+  if(state.drillFilterTopic!=='all'){
+    pool = pool.filter(i=> itemTopic(i)===state.drillFilterTopic);
+  }
+  return pool;
+}
+function availableTopicsForFilter(){
+  const cat = state.drillFilterCategory;
+  const base = cat==='all' ? state.items.filter(i=>i.category!=='vocab') : (cat==='vocab' ? [] : state.items.filter(i=>i.category===cat));
+  const set = new Set(base.map(itemTopic));
+  return [...set];
+}
+
+function pickVocabFormat(){
+  return sample(['jp2en','en2jp','synonym','antonym','cloze'],1)[0];
+}
+function buildVocabQuestion(item, format){
+  const otherVocabWords = state.items.filter(i=>i.category==='vocab' && i.id!==item.id).map(i=>i.word).filter(Boolean);
+  if(format==='synonym' && !(item.synonyms&&item.synonyms.length)) format='en2jp';
+  if(format==='antonym' && !(item.antonyms&&item.antonyms.length)) format='en2jp';
+  if((format==='jp2en'||format==='cloze') && otherVocabWords.length<3) format='en2jp';
+
+  if(format==='en2jp'){
+    const opts = shuffle([item.meaningJP, ...(item.meaningDistractorsJP||[]).slice(0,3)]);
+    return { format, kind:'vocab-choice', prompt:`「${item.word}」の意味は?`, sub:item.pos||'', options:opts, correct:item.meaningJP };
+  }
+  if(format==='jp2en'){
+    const distractWords = sample(otherVocabWords,3);
+    const opts = shuffle([item.word, ...distractWords]);
+    return { format, kind:'vocab-choice', prompt:`「${item.meaningJP}」にあたる英単語は?`, sub:'', options:opts, correct:item.word };
+  }
+  if(format==='synonym'){
+    const correct = item.synonyms[0];
+    const opts = shuffle([correct, ...(item.synonymDistractors||[]).slice(0,3)]);
+    return { format, kind:'vocab-choice', prompt:`「${item.word}」の同義語は?`, sub:'', options:opts, correct };
+  }
+  if(format==='antonym'){
+    const correct = item.antonyms[0];
+    const opts = shuffle([correct, ...(item.antonymDistractors||[]).slice(0,3)]);
+    return { format, kind:'vocab-choice', prompt:`「${item.word}」の反意語は?`, sub:'', options:opts, correct };
+  }
+  const sentence = (item.exampleSentence||'').replace(new RegExp(item.word,'i'), '_____');
+  const distractWords = sample(otherVocabWords,3);
+  const opts = shuffle([item.word, ...distractWords]);
+  return { format:'cloze', kind:'vocab-cloze', prompt:sentence, sub:'空所に入る単語は?', options:opts, correct:item.word };
+}
+function buildGrammarQuestion(item, candidateIdx){
+  const candidates = item.blankCandidates && item.blankCandidates.length ? item.blankCandidates : [{phrase:'', distractors:[]}];
+  const idx = candidateIdx % candidates.length;
+  const cand = candidates[idx];
+  const sentence = item.sourceSentence || '';
+  const blanked = cand.phrase ? sentence.replace(cand.phrase, '_____') : sentence;
+  const opts = shuffle([cand.phrase, ...(cand.distractors||[]).slice(0,3)]);
+  return { format:'blank-'+idx, kind:'grammar-blank', prompt:blanked, sub:(item.topic?item.topic+' / ':'')+item.pattern, options:opts, correct:cand.phrase, explanationJP:item.explanationJP, candidateIdx: idx };
+}
+function buildQuestionForItem(item, opts){
+  opts = opts || {};
+  if(item.category==='vocab'){
+    const format = opts.format || pickVocabFormat();
+    return { item, ...buildVocabQuestion(item, format) };
+  } else {
+    const candCount = item.blankCandidates ? item.blankCandidates.length : 1;
+    const candidateIdx = opts.candidateIdx!==undefined ? (opts.candidateIdx+1)%candCount : 0;
+    return { item, ...buildGrammarQuestion(item, candidateIdx) };
+  }
+}
+
+function startDrill(){
+  const pool = poolForDrill();
+  const chosen = weightedSample(pool, state.batchSize);
+  if(chosen.length===0) return;
+  const queue = shuffle(chosen).map(it=>buildQuestionForItem(it));
+  state.drill = {
+    queue, retryPool:[], currentIdx:0, total: chosen.length,
+    correctCount:0, incorrectCount:0,
+    selected:null, revealed:false,
+    startedAt: Date.now(), timeLeft:null, timerHandle:null,
+    finished:false, itemsRetried:new Set(),
+  };
+  advanceTimer();
+  render();
+}
+function currentQuestion(){ if(!state.drill) return null; return state.drill.queue[state.drill.currentIdx] || null; }
+function advanceTimer(){
+  const d = state.drill;
+  clearInterval(d.timerHandle);
+  const q = currentQuestion();
+  if(!q) return;
+  const limit = TIME_LIMITS[q.kind] || 15;
+  d.timeLeft = limit; d.limit = limit; d.qStartedAt = Date.now();
+  d.timerHandle = setInterval(()=>{
+    d.timeLeft -= 0.1;
+    if(d.timeLeft<=0){
+      clearInterval(d.timerHandle); d.timeLeft=0;
+      if(!d.revealed) submitAnswer(null, true);
+    }
+    render(true);
+  }, 100);
+}
+async function recordResult(item, correct){
+  const mk = monthKey();
+  if(!item.monthlyStats[mk]) item.monthlyStats[mk] = {correct:0, incorrect:0};
+  if(correct){ item.monthlyStats[mk].correct++; item.totalCorrect++; item.lastResult='correct'; }
+  else{ item.monthlyStats[mk].incorrect++; item.totalIncorrect++; item.lastResult='incorrect'; }
+  item.lastSeenAt = new Date().toISOString();
+  await saveItems();
+}
+function submitAnswer(answer, timedOut){
+  const d = state.drill;
+  const q = currentQuestion();
+  if(!q || d.revealed) return;
+  clearInterval(d.timerHandle);
+  const elapsed = (Date.now()-d.qStartedAt)/1000;
+  const correct = !timedOut && answer===q.correct;
+  d.selected = answer; d.revealed = true; d.lastElapsed = elapsed;
+  d.lastWasSlow = elapsed > d.limit; d.lastCorrect = correct;
+  recordResult(q.item, correct);
+  if(correct){ d.correctCount++; }
+  else{ d.incorrectCount++; d.retryPool.push(q.item.id); d.itemsRetried.add(q.item.id); }
+  render();
+}
+function nextQuestion(){
+  const d = state.drill;
+  d.revealed=false; d.selected=null; d.currentIdx++;
+  if(d.currentIdx >= d.queue.length){
+    if(d.retryPool.length>0){
+      const retryItems = d.retryPool.map(id=> state.items.find(i=>i.id===id)).filter(Boolean);
+      const prevFormats = {};
+      d.queue.forEach(q=>{ prevFormats[q.item.id]=q; });
+      d.queue = shuffle(retryItems).map(it=>{
+        const prev = prevFormats[it.id];
+        if(it.category==='vocab'){
+          const nextFmt = prev && prev.format==='jp2en' ? 'en2jp' : prev && prev.format==='en2jp' ? 'jp2en' : pickVocabFormat();
+          return buildQuestionForItem(it, {format: nextFmt});
+        } else {
+          return buildQuestionForItem(it, {candidateIdx: prev ? prev.candidateIdx : -1});
+        }
+      });
+      d.retryPool = []; d.currentIdx = 0;
+    } else { d.finished = true; }
+  }
+  if(!d.finished) advanceTimer();
+  render();
+}
+function exitDrill(){ if(state.drill && state.drill.timerHandle) clearInterval(state.drill.timerHandle); state.drill=null; render(); }
+
+async function startDojo(item){
+  state.dojoItemId = item.id; state.dojoLoading = true; state.dojoSentences = null; state.dojoIndex = 0;
+  render();
+  const label = item.category==='vocab' ? `単語「${item.word}」(${item.meaningJP})` : `構文パターン「${(item.topic?item.topic+' / ':'')+item.pattern}」(${item.explanationJP})`;
+  const system = `あなたは英語のシャドーイング・素振り練習用の短い例文を作る先生です。指定されたポイントを使った、短く自然な英文を10個作ってください。各文は12語以内。声に出して繰り返し練習することを想定し、簡潔でリズムの良い文にしてください。
+出力は必ず以下のJSONのみ、前置き禁止。
+{ "sentences": [ {"en":"英文", "jp":"短い日本語訳"} ... 10個 ] }`;
+  try{
+    const result = await callClaudeJSON(system, label);
+    state.dojoSentences = result.sentences || [];
+  }catch(e){ state.dojoSentences = []; }
+  state.dojoLoading=false; render();
+}
+function dojoNext(){ if(state.dojoIndex < (state.dojoSentences.length-1)) state.dojoIndex++; render(); }
+function dojoPrev(){ if(state.dojoIndex>0) state.dojoIndex--; render(); }
+
+function render(){
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <header class="hero">
+      <div class="seal">${state.items.length}</div>
+      <h1>英語道場</h1>
+      <p>苦手ノック — 溜めて、殴られて、身につける</p>
+    </header>
+    <nav class="tabs">
+      ${['input','drill','dojo','stats'].map(t=>`
+        <button class="${state.tab===t?'active':''}" onclick="setTab('${t}')">${
+          {input:'蓄積',drill:'ドリル',dojo:'道場',stats:'統計'}[t]
+        }</button>
+      `).join('')}
+    </nav>
+    <main>${renderTab()}</main>
+  `;
+}
+function setTab(t){ state.tab=t; render(); }
+function renderTab(){
+  if(state.tab==='input') return renderInputTab();
+  if(state.tab==='drill') return renderDrillTab();
+  if(state.tab==='dojo') return renderDojoTab();
+  if(state.tab==='stats') return renderStatsTab();
+}
+
+function renderInputTab(){
+  return `
+    <div class="card">
+      <h2>わからなかった英文を貼る</h2>
+      <textarea id="rawInput" placeholder="例: In addition to the hazardous smoke extending across to the US, wildfires in northern Ontario have forced dozens..."></textarea>
+      <button class="primary" ${state.loadingAnalyze?'disabled':''} onclick="handleAnalyze()">${state.loadingAnalyze?'解析中...':'分析して苦手リストに追加'}</button>
+      ${state.analyzeError ? `<div class="feedback ng">${state.analyzeError}</div>` : ''}
+      ${state.lastAnalyzedCount!==null && !state.loadingAnalyze ? `<div class="feedback ok">${state.lastAnalyzedCount}件のポイントを追加しました。</div>` : ''}
+    </div>
+    <div class="card">
+      <h2>蓄積済み(${state.items.length}件)</h2>
+      ${state.items.length===0 ? `<div class="empty">まだ何もありません。上に英文を貼ってみましょう。</div>` :
+        [...state.items].slice().reverse().slice(0,30).map(it=>`
+          <div class="itemrow">
+            <span class="badge ${it.category}">${CAT_LABEL[it.category]}</span>
+            ${it.isSynthetic?'<span class="badge synth">AI生成</span>':''}
+            <b>${it.category==='vocab' ? it.word : it.pattern}</b>
+            <div class="meta">${it.category==='vocab' ? (it.meaningJP||'') : (itemTopic(it)+' / '+itemSubtopic(it))} ・ 正解${it.totalCorrect} / 不正解${it.totalIncorrect}</div>
+          </div>
+        `).join('')
+      }
+    </div>
+  `;
+}
+async function handleAnalyze(){
+  const val = document.getElementById('rawInput').value.trim();
+  if(!val) return;
+  await analyzeText(val);
+  const ta = document.getElementById('rawInput');
+  if(ta) ta.value='';
+}
+
+function renderDrillTab(){
+  if(state.items.length===0){
+    return `<div class="card"><div class="empty">先に「蓄積」タブで苦手ポイントを追加してください。</div></div>`;
+  }
+  if(!state.drill){
+    const topics = availableTopicsForFilter();
+    return `
+      <div class="card">
+        <h2>ドリル開始</h2>
+        <p style="font-size:13px;color:#6a614b;font-family:sans-serif;">全問正解するまで終われません。不正解は形式を変えて何度でも再出題されます。</p>
+        <div class="pill-select">
+          <label>カテゴリ:
+            <select onchange="state.drillFilterCategory=this.value; state.drillFilterTopic='all'; render();">
+              <option value="all" ${state.drillFilterCategory==='all'?'selected':''}>全部混ぜる</option>
+              <option value="grammar" ${state.drillFilterCategory==='grammar'?'selected':''}>文法のみ</option>
+              <option value="usage" ${state.drillFilterCategory==='usage'?'selected':''}>語法のみ</option>
+              <option value="vocab" ${state.drillFilterCategory==='vocab'?'selected':''}>語彙のみ</option>
+            </select>
+          </label>
+          ${state.drillFilterCategory!=='vocab' ? `
+          <label>トピック:
+            <select onchange="state.drillFilterTopic=this.value; render();">
+              <option value="all" ${state.drillFilterTopic==='all'?'selected':''}>すべて</option>
+              ${topics.map(t=>`<option value="${t}" ${state.drillFilterTopic===t?'selected':''}>${t}</option>`).join('')}
+            </select>
+          </label>` : ''}
+          <label>バッチサイズ:
+            <select onchange="state.batchSize=parseInt(this.value)">
+              ${[5,8,10,15].map(n=>`<option value="${n}" ${state.batchSize===n?'selected':''}>${n}問</option>`).join('')}
+            </select>
+          </label>
+        </div>
+        <div style="font-family:sans-serif;font-size:12px;color:#8a8264;margin-bottom:6px;">対象プール: ${poolForDrill().length}件</div>
+        <button class="primary" onclick="startDrill()" ${poolForDrill().length===0?'disabled':''}>ドリル開始</button>
+      </div>
+    `;
+  }
+  const d = state.drill;
+  if(d.finished){
+    return `
+      <div class="card" style="text-align:center;">
+        <h2>バッチ完了</h2>
+        <div class="summary-big">${d.total}/${d.total} 🎉</div>
+        <p style="font-family:sans-serif;font-size:13px;color:#6a614b;">
+          初回正解: ${d.total - d.itemsRetried.size}問 ／ 再挑戦を要した問題: ${d.itemsRetried.size}問
+        </p>
+        <button class="primary" onclick="state.drill=null; render();">もう一度セット</button>
+      </div>
+    `;
+  }
+  const q = currentQuestion();
+  const pct = d.timeLeft!=null ? Math.max(0,(d.timeLeft/d.limit)*100) : 100;
+  return `
+    <div class="drillhead">
+      <span>残り ${d.queue.length - d.currentIdx} 問(このラウンド)${d.retryPool.length>0?` ・ 再挑戦待ち ${d.retryPool.length}`:''}</span>
+      <span onclick="exitDrill()" style="cursor:pointer;text-decoration:underline;">終了</span>
+    </div>
+    <div class="timerbar"><div class="fill" style="width:${pct}%"></div></div>
+    <div class="card">
+      <div class="qcat">${CAT_LABEL[q.item.category]} ${q.sub?('・ '+q.sub):''}</div>
+      <p class="qtext">${q.prompt}</p>
+      <div class="options">
+        ${q.options.map(opt=>{
+          let cls='opt';
+          if(d.revealed){
+            if(opt===q.correct) cls+=' correct';
+            else if(opt===d.selected) cls+=' wrong';
+          }
+          return `<button class="${cls}" ${d.revealed?'disabled':''} onclick='submitAnswer(${JSON.stringify(opt)})'>${opt}</button>`;
+        }).join('')}
+      </div>
+      ${d.revealed ? `
+        <div class="feedback ${d.lastCorrect?'ok':'ng'}">
+          ${d.lastCorrect ? '正解' : '不正解 → 後でもう一度出ます'} ・ ${d.lastElapsed.toFixed(1)}秒${d.lastWasSlow?'(制限時間超過)':''}
+          ${q.explanationJP ? `<div style="margin-top:6px;">${q.explanationJP}</div>` : ''}
+        </div>
+        <button class="primary" onclick="nextQuestion()">次へ</button>
+      ` : ''}
+    </div>
+  `;
+}
+
+function renderDojoTab(){
+  const weak = [...state.items].sort((a,b)=>{
+    const ra = a.totalIncorrect/(a.totalCorrect+a.totalIncorrect||1);
+    const rb = b.totalIncorrect/(b.totalCorrect+b.totalIncorrect||1);
+    return rb-ra;
+  }).slice(0,10);
+
+  if(!state.dojoItemId){
+    return `
+      <div class="card">
+        <h2>道場モード</h2>
+        <p style="font-size:13px;color:#6a614b;font-family:sans-serif;">苦手なポイントを選ぶと、それを使った短い例文を10個生成します。声に出して繰り返し練習しましょう。</p>
+        ${weak.length===0 ? `<div class="empty">まだデータがありません。</div>` :
+          weak.map(it=>`
+            <div class="itemrow row-between">
+              <div>
+                <span class="badge ${it.category}">${CAT_LABEL[it.category]}</span>
+                <b>${it.category==='vocab'?it.word:it.pattern}</b>
+              </div>
+              <button class="ghost" onclick="startDojo(state.items.find(i=>i.id==='${it.id}'))">道場へ</button>
+            </div>
+          `).join('')
+        }
+      </div>
+    `;
+  }
+  if(state.dojoLoading){
+    return `<div class="card"><div class="loading">例文を生成中...</div></div>`;
+  }
+  const sentences = state.dojoSentences || [];
+  if(sentences.length===0){
+    return `<div class="card"><div class="empty">生成に失敗しました。</div><button class="ghost" onclick="state.dojoItemId=null; render();">戻る</button></div>`;
+  }
+  const cur = sentences[state.dojoIndex];
+  return `
+    <div class="card dojo-card">
+      <div class="dojo-count">${state.dojoIndex+1} / ${sentences.length}</div>
+      <div class="dojo-en">${cur.en}</div>
+      <div class="dojo-jp">${cur.jp}</div>
+    </div>
+    <div class="row-between">
+      <button class="ghost" onclick="dojoPrev()">← 前へ</button>
+      <button class="ghost" onclick="state.dojoItemId=null; state.dojoSentences=null; render();">終了</button>
+      <button class="ghost" onclick="dojoNext()">次へ →</button>
+    </div>
+  `;
+}
+
+function renderStatsTab(){
+  if(state.items.length===0) return `<div class="card"><div class="empty">まだデータがありません。</div></div>`;
+  const months = {};
+  state.items.forEach(it=>{
+    Object.entries(it.monthlyStats||{}).forEach(([mk,s])=>{
+      if(!months[mk]) months[mk]={correct:0,incorrect:0};
+      months[mk].correct+=s.correct; months[mk].incorrect+=s.incorrect;
+    });
+  });
+  const monthKeys = Object.keys(months).sort();
+
+  const groups = {};
+  state.items.filter(i=>i.category!=='vocab').forEach(it=>{
+    const cat=it.category, topic=itemTopic(it), sub=itemSubtopic(it);
+    groups[cat]=groups[cat]||{};
+    groups[cat][topic]=groups[cat][topic]||{};
+    groups[cat][topic][sub]=groups[cat][topic][sub]||[];
+    groups[cat][topic][sub].push(it);
+  });
+  function rateOf(items){
+    const c = items.reduce((a,i)=>a+i.totalCorrect,0);
+    const w = items.reduce((a,i)=>a+i.totalIncorrect,0);
+    const total = c+w;
+    return { rate: total? Math.round((w/total)*100):null, total };
+  }
+
+  let hierHtml = '';
+  ['grammar','usage'].forEach(cat=>{
+    if(!groups[cat]) return;
+    hierHtml += `<h2 style="margin-top:18px;">${CAT_LABEL[cat]}</h2>`;
+    Object.entries(groups[cat]).forEach(([topic, subs])=>{
+      const allItemsInTopic = Object.values(subs).flat();
+      const r = rateOf(allItemsInTopic);
+      hierHtml += `<details class="topic"><summary><span>${topic}</span><span class="ratebadge">${r.rate===null?'未挑戦':r.rate+'% ('+allItemsInTopic.length+'項目)'}</span></summary><div class="topic-body">`;
+      Object.entries(subs).forEach(([sub, items])=>{
+        const rs = rateOf(items);
+        hierHtml += `<details class="sub"><summary><span>${sub}</span><span class="ratebadge">${rs.rate===null?'未挑戦':rs.rate+'%'}</span></summary>`;
+        items.forEach(it=>{
+          const total = it.totalCorrect+it.totalIncorrect;
+          const rate = total? Math.round((it.totalIncorrect/total)*100):0;
+          hierHtml += `<div class="itemrow">${it.isSynthetic?'<span class="badge synth">AI生成</span>':''}<b>${it.pattern}</b><div class="meta">不正解率 ${rate}% ・ 挑戦${total}回</div></div>`;
+        });
+        hierHtml += `</details>`;
+      });
+      hierHtml += `</div></details>`;
+    });
+  });
+
+  let emptyHtml = '';
+  ['grammar','usage'].forEach(cat=>{
+    const nodes = allTaxonomyNodes(cat);
+    const existingKeys = new Set(state.items.filter(i=>i.category===cat).map(i=>itemTopic(i)+'|'+itemSubtopic(i)));
+    const empties = nodes.filter(n=> !existingKeys.has(n.topic+'|'+n.subtopic));
+    if(empties.length===0) return;
+    emptyHtml += `<div style="font-family:sans-serif;font-size:12px;color:var(--text-dim);margin:10px 0 4px;">${CAT_LABEL[cat]}・未着手</div>`;
+    empties.forEach(n=>{
+      const key = cat+'|'+n.topic+'|'+n.subtopic;
+      const busy = state.synthesizing===key;
+      emptyHtml += `<div class="emptynode"><span>${n.topic} / ${n.subtopic}</span><button class="small-gen" ${busy?'disabled':''} onclick="synthesizeItem('${cat}', ${JSON.stringify(n.topic)}, ${JSON.stringify(n.subtopic)})">${busy?'生成中...':'AIに例文を作らせる'}</button></div>`;
+    });
+  });
+
+  return `
+    <div class="card">
+      <h2>月別 正誤</h2>
+      ${monthKeys.length===0 ? `<div class="empty">まだドリル履歴がありません。</div>` :
+        monthKeys.map(mk=>{
+          const s = months[mk];
+          const total = s.correct+s.incorrect;
+          const rate = total? Math.round((s.incorrect/total)*100):0;
+          return `
+            <div class="statline"><span>${mk}</span><span>不正解率 ${rate}%(${s.incorrect}/${total})</span></div>
+            <div class="barwrap"><div class="barfill" style="width:${rate}%"></div></div>
+          `;
+        }).join('')
+      }
+    </div>
+    <div class="card">
+      <h2>トピック別マッピング</h2>
+      ${hierHtml || `<div class="empty">まだ文法・語法データがありません。</div>`}
+    </div>
+    <div class="card">
+      <h2>未着手トピック</h2>
+      <p style="font-size:12.5px;color:#6a614b;font-family:sans-serif;">まだ蓄積がないタクソノミー項目です。ボタンでAIに例文を作らせて埋められます。</p>
+      ${emptyHtml || `<div class="empty">すべてのトピックに何かしら蓄積があります。</div>`}
+    </div>
+  `;
+}
+
+loadItems();
+</script>
+</body>
+</html>
