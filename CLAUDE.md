@@ -50,17 +50,25 @@
   直接スキャンするため、スキーマ変更後はリロードするだけで即反映される
   (NocoDB運用時代に問題になったスキーマ同期作業は不要)
 - **n8n管理画面**: `http://localhost:5678`
-- **cron管理下のスクリプト**: `scripts/`配下(RAID監視・DBバックアップ等)は
-  Claude Codeセッションと独立してcronで動く。`crontab -l`で一覧確認
+- **cron管理下のスクリプト**: `scripts/`配下(RAID監視・DBバックアップ・
+  `photo_camera_upload_sort.py`等)はClaude Codeセッションと独立してcronで動く。
+  `crontab -l`で一覧確認。`photo_camera_upload_sort.py`のみ例外的に本プロジェクトの
+  データ範囲外(`/tank/nextcloud-data`・`/tank/media-photos`、Nextcloud経由の写真自動
+  仕分け)を扱うが、スクリプト本体はgit管理の都合上ここに置いている
+- **他ディレクトリのClaude Codeセッションからもこのシステムの存在を認識できるよう**、
+  `~/.claude/CLAUDE.md`(グローバル、全セッション共通)にこのDB/APIへの簡潔なポインタを
+  2026-08-01に設置済み。本ファイルとは別物で、詳細はこちらが正(SSOT)
 
 ## データ層(唯一の真実)
 
 - `idea_management.db`(このディレクトリではシンボリックリンク)が実データ。
   実体は `/home/tsuyama/Documents/idea_management.db`。コピーを作らない。
-- NocoDB(Docker、コンテナ名 `nocodb-idea-test`)がこのファイルを外部DBとして参照し、
-  human向けのローカルUIを提供している。外部公開はしない。
 - `idea_api.py` / `idea_api_server.py` からこのDBに直接アクセスできる。
   n8n経由(`idea-api`コンテナ、ポート非公開)でも同じデータに触れる。
+- human向けのローカルUIは2026-07-20時点でDatasette(`http://localhost:8001`、読み取り専用)。
+  NocoDBは無料枠のスキーマ再スキャン機能が使えず10テーブルが不可視のままだったため廃止済み
+  (コンテナ・ボリュームとも削除、`idea_management.db`自体は無傷)。過去にNocoDBの話が
+  出てきても現存しない。
 
 ## idea_api.pyのアーキテクチャ(コマンド追加の仕組み)
 
@@ -102,13 +110,14 @@
   一環である場合に紐付ける用途、通常のTODOとしての利用と併存)。
 - スキーマの出典: `handoff/inbox`経由で届いた`idea_db_schema_extension_hypothesis_pdca.md`
   (設計)・`schema_migration_report_hypothesis_pdca.md`(実行報告、2026-07-07 21:17実行)。
-  実データ(`projects`3件・`hypotheses`8件・`insights`1件・`synthesis_sessions`1件、
-  2026-07-11時点)はClaude Codeセッションからの直接SQLで投入されており、`idea_api.py`の
-  COMMANDSには対応するエンドポイントが存在しない。
-- `checklist_scores`との役割分担: `checklist_scores`は人間がNocoDB UIで直接入力する窓口
-  としてのみ存在する設計であり(下記「データ層」節および`docs/09_最終アーキテクチャ確定版.md`
-  参照)、`idea_api.py`側にCOMMANDSは実装されていない(意図的)。0件なのは「使われなくなった」
-  のではなく、NocoDB側での手入力がまだ行われていないため。
+  実データはClaude Codeセッションからの直接SQLで投入されている。専用のadd/update系
+  COMMANDSは今も存在しないが、2026-07-20に追加した汎用`query_table`経由で読み取りは可能
+  (下記「idea_api.pyのアーキテクチャ」節参照)。
+- `checklist_scores`との役割分担: 元々は人間がNocoDB UIで直接入力する窓口としてのみ
+  存在する設計だったが、NocoDBは2026-07-20時点で廃止済み(上記「データ層」節参照)。
+  現状`checklist_scores`への書き込み手段はどこにも存在しない(読み取りは`query_table`で
+  可能)。0件なのは「使われなくなった」のではなく、入力窓口自体が失われたまま放置されている
+  状態。書き込み窓口を復活させるかは未検討。
 - embedding形式: `hypotheses.embedding` / `insights.embedding`は元々BLOBで作成されたが、
   2026-07-11のテーブル再作成でTEXT(JSON文字列)に統一した(`primitives.embedding` /
   `use_cases.embedding`と同じ形式)。統一時点で両カラムとも全行NULL(未投入)だったため、
